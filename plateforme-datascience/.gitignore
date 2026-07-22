@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Stockage local (datasets, modèles, logs)
+storage/
+
+# Base de données SQLite locale
+*.db
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# Environnement
+.env
+
+# IDE
+.vscode/
+.idea/
+.DS_Store

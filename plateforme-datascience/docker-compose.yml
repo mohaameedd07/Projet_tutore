@@ -1,0 +1,72 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    environment:
+      - VITE_API_URL=http://localhost:8000
+      - VITE_WS_URL=ws://localhost:8000
+
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./storage:/storage
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://user:pass@db:5432/datascience
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=changeme_very_long_secret
+      - STORAGE_PATH=/storage
+      - CELERY_EAGER=false
+      - USE_DOCKER_SANDBOX=false
+      - FRONTEND_ORIGIN=http://localhost:3000
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    depends_on:
+      - db
+      - redis
+    volumes:
+      - ./storage:/storage
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://user:pass@db:5432/datascience
+      - REDIS_URL=redis://redis:6379/0
+      - STORAGE_PATH=/storage
+      - CELERY_EAGER=false
+      # Les scripts s'exécutent dans le conteneur worker (déjà isolé, TensorFlow inclus).
+      - USE_DOCKER_SANDBOX=false
+
+  db:
+    image: postgres:15
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=pass
+      - POSTGRES_DB=datascience
+    ports:
+      - "5433:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # Image d'exécution ML isolée (construite, non démarrée en continu).
+  # Build : docker compose --profile build build ml-runtime
+  ml-runtime:
+    build: ./docker/ml-runtime
+    image: datalab-ml:latest
+    profiles: ["build"]
+    command: ["python", "--version"]
+
+volumes:
+  postgres_data:
